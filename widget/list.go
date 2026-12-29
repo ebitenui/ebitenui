@@ -769,8 +769,16 @@ func (l *List) RemoveEntry(entry any) {
 	if len(l.entries) > 0 && entry != nil {
 		for i, e := range l.entries {
 			if e == entry {
-				but := l.buttons[i]
 				l.entries = append(l.entries[:i], l.entries[i+1:]...)
+				if !l.validated {
+					// Validate builds the buttons and focus state from the remaining entries.
+					if l.selectedEntry == entry {
+						l.selectedEntry = nil
+					}
+					return
+				}
+
+				but := l.buttons[i]
 				l.buttons = append(l.buttons[:i], l.buttons[i+1:]...)
 				l.listContent.RemoveChild(but)
 
