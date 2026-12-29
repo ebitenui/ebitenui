@@ -289,7 +289,51 @@ func TestList_AddEntry_ResortsAndReusesButtons(t *testing.T) {
 	is.Equal(children[2], button4)
 }
 
+func TestList_RemoveEntryBeforeValidation(t *testing.T) {
+	is := is.New(t)
+	list := newUnvalidatedList(t, ListOpts.EntryLabelFunc(func(e any) string {
+		return e.(string)
+	}))
+
+	list.SetEntries([]any{"old"})
+	list.SetEntries([]any{"first", "second", "third"})
+	list.RemoveEntry("second")
+	is.Equal(list.Entries(), []any{"first", "third"})
+	is.Equal(list.SelectedEntry(), nil)
+
+	render(list, t)
+	is.Equal(len(list.buttons), 2)
+	is.Equal(list.buttons[0].Text().Label, "first")
+	is.Equal(list.buttons[1].Text().Label, "third")
+
+	list.RemoveEntry("first")
+	event.ExecuteDeferred()
+	is.Equal(list.Entries(), []any{"third"})
+	is.Equal(len(list.listContent.Children()), 1)
+	is.Equal(list.buttons[0].Text().Label, "third")
+}
+
+func TestList_RemoveSelectedEntryBeforeValidation(t *testing.T) {
+	is := is.New(t)
+	list := NewList(ListOpts.Entries([]any{"first", "second"}))
+	list.SetSelectedEntry("second")
+	event.ExecuteDeferred()
+
+	list.RemoveEntry("first")
+	is.Equal(list.SelectedEntry(), "second")
+	list.RemoveEntry("second")
+	is.Equal(list.SelectedEntry(), nil)
+	is.Equal(len(list.Entries()), 0)
+}
+
 func newList(t *testing.T, opts ...ListOpt) *List {
+	t.Helper()
+	l := newUnvalidatedList(t, opts...)
+	render(l, t)
+	return l
+}
+
+func newUnvalidatedList(t *testing.T, opts ...ListOpt) *List {
 	t.Helper()
 
 	l := NewList(append(opts, []ListOpt{
@@ -319,7 +363,6 @@ func newList(t *testing.T, opts ...ListOpt) *List {
 	}...)...)
 
 	event.ExecuteDeferred()
-	render(l, t)
 	return l
 }
 
